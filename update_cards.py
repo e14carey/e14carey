@@ -37,7 +37,6 @@ ICONS = {
     "issue-opened": "M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z",
     "repo-forked": "M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z",
     "calendar": "M4.75 0a.75.75 0 0 1 .75.75V2h5V.75a.75.75 0 0 1 1.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 0 1 4.75 0ZM2.5 7.5v6.75c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V7.5Zm10.75-4H2.75a.25.25 0 0 0-.25.25V6h11V3.75a.25.25 0 0 0-.25-.25Z",
-    "code": "m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z",
     "clock": "M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.25v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5a.75.75 0 0 1 1.5 0Z",
     "eye": "M8 2c1.981 0 3.671.992 4.933 2.078 1.27 1.091 2.187 2.345 2.637 3.023a1.62 1.62 0 0 1 0 1.798c-.45.678-1.367 1.932-2.637 3.023C11.67 13.008 9.981 14 8 14c-1.981 0-3.671-.992-4.933-2.078C1.797 10.83.88 9.576.43 8.898a1.62 1.62 0 0 1 0-1.798c.45-.677 1.367-1.931 2.637-3.022C4.33 2.992 6.019 2 8 2ZM1.679 7.932a.12.12 0 0 0 0 .136c.411.622 1.241 1.75 2.366 2.717C5.176 11.758 6.527 12.5 8 12.5c1.473 0 2.825-.742 3.955-1.715 1.124-.967 1.954-2.096 2.366-2.717a.12.12 0 0 0 0-.136c-.412-.621-1.242-1.75-2.366-2.717C10.824 4.242 9.473 3.5 8 3.5c-1.473 0-2.825.742-3.955 1.715-1.124.967-1.954 2.096-2.366 2.717ZM8 10a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 10Z",
 }
@@ -55,9 +54,6 @@ query($login: String!) {
       nodes {
         stargazerCount forkCount
         watchers { totalCount }
-        languages(first: 20, orderBy: {field: SIZE, direction: DESC}) {
-          edges { size node { name color } }
-        }
       }
     }
     contributionsCollection {
@@ -208,41 +204,13 @@ def draw_calendar(user):
         text(WIDTH - 16, 60 + i * 20, line, extra='text-anchor="end"') for i, line in enumerate(summary)
     )
     save("calendar", "Contributions in the last half year", height, content)
-    return height
-
-
-def draw_languages(user, height):
-    sizes, colors = {}, {}
-    for repo in user["repositories"]["nodes"]:
-        for edge in repo["languages"]["edges"]:
-            name = edge["node"]["name"]
-            sizes[name] = sizes.get(name, 0) + edge["size"]
-            colors[name] = edge["node"]["color"] or GRAY
-    total = sum(sizes.values()) or 1
-    top = sorted(sizes.items(), key=lambda item: -item[1])[:8]
-    x, bar, legend = 16.0, "", ""
-    width = WIDTH - 32
-    shown = sum(size for _, size in top) or 1
-    for i, (name, size) in enumerate(top):
-        part = width * size / shown
-        bar += f'<rect x="{x:.2f}" y="48" width="{part:.2f}" height="10" fill="{colors[name]}"/>'
-        x += part
-        y = 92 + i * 24
-        legend += f'<circle cx="24" cy="{y - 5}" r="6" fill="{colors[name]}"/>' + text(40, y, name)
-        legend += text(WIDTH - 16, y, f"{100 * size / total:.1f}%", extra='text-anchor="end"')
-    content = (
-        heading("code", "Languages in public repositories")
-        + f'<clipPath id="bar"><rect x="16" y="48" width="{width}" height="10" rx="5"/></clipPath>'
-        + f'<g clip-path="url(#bar)">{bar}</g>{legend}'
-    )
-    save("languages", "Languages in public repositories", height, content)
 
 
 def main():
     user = fetch_user()
     draw_header(user)
     draw_activity(user)
-    draw_languages(user, draw_calendar(user))
+    draw_calendar(user)
 
 
 if __name__ == "__main__":
